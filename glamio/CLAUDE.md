@@ -21,7 +21,7 @@ Para la entrega de clase, **Uñas** es la categoría principal (2-3 cursos compl
 
 No añadas frameworks, ORMs ni servicios externos que no estén en esta lista salvo que se pida.
 
-**Pruebas:** `npm run test:simulado` (106 pruebas en la BD `glamio_test`, con correos simulados). `npm test` envía correos de verdad. Copia de seguridad: `npm run copia`.
+**Pruebas:** `npm run test:simulado` (130 pruebas en la BD `glamio_test`, con correos simulados). `npm test` envía correos de verdad. Copia de seguridad: `npm run copia`.
 
 **Hooks:** `.claude/hooks/proteger-bd.js` bloquea ejecutar `schema.sql` en la BD real; `../.githooks/pre-commit` pasa las pruebas antes de cada commit. **Agentes:** `.claude/agents/` (desarrollador con Opus 5.5, revisor con Fable 5.2).
 
@@ -40,7 +40,7 @@ El esquema completo de la base de datos está en `db/schema.sql`. **Nunca** ejec
 ## Perfiles
 - **Administradora:** única que crea cursos y lecciones, marca respuesta destacada, responde reseñas y modera.
 - **Alumna:** hace cursos, pregunta con foto, usa la calculadora, publica trabajos y reseña cursos terminados.
-- **Profesional:** hace cursos, publica trabajos, ayuda en Comunidad, usa la calculadora y (fase 2) recibe reseñas de clientas.
+- **Profesional:** hace cursos, publica trabajos, ayuda en Comunidad, usa la calculadora, tiene «Mi negocio» y sale en el directorio de Profesionales **solo si ha terminado al menos un curso de pago** (fase 2: recibe reseñas de clientas).
 - **Clienta:** ve el muro (solo fotos con permiso), guarda favoritos en Mi Estilo y (fase 2, pendiente) reseña a su profesional.
 
 ## Módulos
@@ -52,7 +52,8 @@ El esquema completo de la base de datos está en `db/schema.sql`. **Nunca** ejec
 - **Certificado:** con la plantilla de la administradora y un editor de posiciones en el Panel (hoja carta horizontal).
 - **Panel de la administradora:** estadísticas, cursos, lecciones, materiales, guías, certificado, reportes, alumnas (ficha personal con el documento de su país) y cuentas bloqueadas.
 - **Mi Estilo** (fase 2, hecho): catálogo tipo swipe con fotos del muro (con permiso de la autora) y favoritos de la clienta.
-- **Perfil público** (fase 2, hecho): alumnas y profesionales, con sus trabajos y los servicios que marquen.
+- **Perfil público** (fase 2, hecho): alumnas y profesionales, con foto de perfil, sus trabajos y los servicios que marquen.
+- **Citas** (simulador): solo entre clienta (Citas) y profesional (Mi agenda); la administradora no las ve.
 - **Tienda/Stock** (fase 3): inventario descontado por servicios, avisos de stock bajo, carrito.
 
 ## Fases
@@ -75,6 +76,7 @@ El esquema completo de la base de datos está en `db/schema.sql`. **Nunca** ejec
 - Una sola reseña por alumna y curso (restricción `UNIQUE`).
 - Solo la **administradora** crea cursos y marca respuestas destacadas.
 - Las fotos solo aparecen en Mi Estilo con **consentimiento explícito** de la autora.
+- La profesional solo sale en el directorio y enseña su negocio si ha terminado al menos un **curso de pago** (`inscripciones.importe > 0`).
 - Valida estas reglas en el backend (no solo en el frontend).
 
 ## Estilo de código

@@ -20,12 +20,23 @@
     const mesYAnio = (f) => { const d = new Date(f); return `${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
     const euros = (n) => Number(n).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 
-    // Cabecera: círculo con la inicial · nombre · insignia · desde cuándo está en GLAMIO
+    // Cabecera: foto de perfil (o círculo con la inicial) · nombre · insignia · desde cuándo está en GLAMIO
     function cabecera(p, esMiPerfil) {
       const certificada = p.insignia.includes('certificada');
+      const avatar = p.foto
+        ? `<img class="perfil-avatar" src="${esc(p.foto)}" alt="Foto de perfil de ${esc(p.nombre)}">`
+        : `<span class="perfil-avatar" aria-hidden="true">${esc(p.nombre.trim().charAt(0).toUpperCase())}</span>`;
+      // En su propio perfil: botones para poner, cambiar o quitar la foto (01/12)
+      const botonesFoto = esMiPerfil ? `
+        <div class="perfil-foto-botones">
+          <label class="boton-opcion" for="elegir-foto">${p.foto ? 'Cambiar foto' : 'Poner foto'}</label>
+          <input type="file" id="elegir-foto" accept="image/*" hidden>
+          ${p.foto ? '<button type="button" class="boton-opcion" id="quitar-foto">Quitar</button>' : ''}
+        </div>
+        <p class="mensaje error oculto" id="error-foto"></p>` : '';
       return `
         <section class="perfil-cabecera">
-          <span class="perfil-avatar" aria-hidden="true">${esc(p.nombre.trim().charAt(0).toUpperCase())}</span>
+          <div class="perfil-foto">${avatar}${botonesFoto}</div>
           <div class="perfil-datos">
             <h1>${esc(p.nombre)}</h1>
             <p><span class="etiqueta perfil-insignia${certificada ? ' certificada' : ''}">${certificada ? '🎓 ' : ''}${esc(p.insignia)}</span></p>
@@ -38,7 +49,7 @@
 
     // 🎓 Cursos terminados en GLAMIO (los mismos de su certificado)
     function cursos(lista) {
-      return `<section class="perfil-bloque">
+      return `<section class="perfil-bloque b-cursos">
         <h2>🎓 Cursos terminados en GLAMIO</h2>
         ${lista.length ? `<div class="perfil-cursos">${lista.map(c => `
           <span class="perfil-curso">${c.icono ? esc(c.icono) + ' ' : ''}<strong>${esc(c.titulo)}</strong>
@@ -51,9 +62,13 @@
     // no lo ha rellenado, se le recuerda; las demás personas simplemente no ven el apartado.
     function negocio(p, esMiPerfil) {
       if (p.perfil !== 'profesional') return '';
+      // Regla (02/12): su negocio solo se enseña cuando ha terminado al menos un curso DE PAGO en GLAMIO
+      if (!p.curso_de_pago) return esMiPerfil
+        ? `<p class="mensaje b-negocio">Tu negocio todavía no se enseña: primero termina al menos un <strong>curso de pago</strong>
+            en GLAMIO (los gratuitos no cuentan). Así saldrás en el directorio. <a href="/cursos.html">Ver cursos</a></p>` : '';
       if (!p.negocio) return esMiPerfil
-        ? `<p class="mensaje">Todavía no has rellenado tu negocio. <a href="/mi-negocio.html">Rellénalo aquí</a> para salir en el directorio de Profesionales.</p>` : '';
-      return `<section class="perfil-bloque">
+        ? `<p class="mensaje b-negocio">Todavía no has rellenado tu negocio. <a href="/mi-negocio.html">Rellénalo aquí</a> para salir en el directorio de Profesionales.</p>` : '';
+      return `<section class="perfil-bloque b-negocio">
         <h2>Su negocio</h2>
         ${htmlVerNegocio(p.negocio)}
         ${esMiPerfil ? '<p class="ayuda"><a href="/mi-negocio.html">Cambiar mi negocio</a></p>' : ''}
@@ -64,7 +79,7 @@
     // En la profesional es su «carta de servicios» (25/11): lo que una clienta puede pedirle.
     function servicios(lista, perfil) {
       if (!lista.length) return ''; // si no ha marcado ninguno, el apartado no sale
-      return `<section class="perfil-bloque">
+      return `<section class="perfil-bloque b-servicios">
         <h2>${perfil === 'profesional' ? 'Carta de servicios' : '💅 Servicios'}</h2>
         <div class="perfil-servicios">${lista.map(s => `
           <div class="perfil-servicio">
@@ -78,7 +93,7 @@
 
     // 📷 Trabajos (el servidor ya aplica la regla del permiso según quién mira)
     function trabajos(lista) {
-      return `<section class="perfil-bloque">
+      return `<section class="perfil-bloque b-trabajos">
         <h2>📷 Trabajos</h2>
         ${lista.length ? `<div class="perfil-trabajos">${lista.map(t => `
           <figure class="perfil-trabajo">
@@ -91,6 +106,36 @@
       </section>`;
     }
 
+    // Poner / cambiar / quitar la foto de perfil (solo en su propio perfil). Al terminar se
+    // recarga la página: así la foto nueva sale a la vez aquí y en el círculo de arriba.
+    function activarFoto() {
+      const elegir = document.getElementById('elegir-foto');
+      const quitar = document.getElementById('quitar-foto');
+      const error = document.getElementById('error-foto');
+      const mostrarError = (texto) => { error.textContent = texto; error.classList.remove('oculto'); };
+
+      elegir.onchange = async () => {
+        const archivo = elegir.files[0];
+        if (!archivo) return;
+        // Las mismas comprobaciones que el servidor, para avisar antes de subir nada
+        if (!archivo.type.startsWith('image/')) return mostrarError('La foto de perfil tiene que ser una imagen.');
+        if (archivo.size > 5 * 1024 * 1024) return mostrarError('La foto es demasiado grande (máximo 5 MB).');
+        const datos = new FormData();
+        datos.append('foto', archivo);
+        try {
+          await api('/api/perfil/mi-foto', { method: 'PUT', body: datos });
+          location.reload();
+        } catch (err) { mostrarError(err.message); }
+      };
+
+      if (quitar) quitar.onclick = async () => {
+        try {
+          await api('/api/perfil/mi-foto', { method: 'DELETE' });
+          location.reload();
+        } catch (err) { mostrarError(err.message); }
+      };
+    }
+
     async function iniciar() {
       const usuaria = await pintarCabecera();
       const caja = document.getElementById('contenido-perfil');
@@ -99,10 +144,18 @@
         const p = await api('/api/perfil/' + encodeURIComponent(id || ''));
         document.title = `${p.nombre} – GLAMIO`;
         const esMiPerfil = !!usuaria && usuaria.id === p.id;
-        // La profesional enseña primero su negocio y su carta (lo que busca una clienta); la alumna, sus cursos
-        caja.innerHTML = p.perfil === 'profesional'
-          ? cabecera(p, esMiPerfil) + negocio(p, esMiPerfil) + servicios(p.servicios, p.perfil) + trabajos(p.trabajos) + cursos(p.cursos)
-          : cabecera(p, esMiPerfil) + cursos(p.cursos) + servicios(p.servicios, p.perfil) + trabajos(p.trabajos);
+        // En el PC (02/12) el contenido va en dos columnas para aprovechar la pantalla:
+        //   izquierda = quién es (su negocio, sus cursos) · derecha = lo que ofrece (carta de servicios, trabajos).
+        // En el móvil es una sola columna y el CSS pone cada apartado en su orden (clases b-…).
+        const esPro = p.perfil === 'profesional';
+        const izquierda = esPro ? negocio(p, esMiPerfil) + cursos(p.cursos) : cursos(p.cursos);
+        const derecha = servicios(p.servicios, p.perfil) + trabajos(p.trabajos);
+        caja.innerHTML = cabecera(p, esMiPerfil) + `
+          <div class="perfil-cuerpo${esPro ? ' es-profesional' : ''}">
+            <div class="perfil-col perfil-col-izq">${izquierda}</div>
+            <div class="perfil-col perfil-col-der">${derecha}</div>
+          </div>`;
+        if (esMiPerfil) activarFoto();
       } catch (err) {
         // 404 = no existe o no tiene perfil público (el servidor da el mismo mensaje)
         caja.innerHTML = `<h1>Perfil</h1><p class="mensaje">${esc(err.message)}. <a href="/muro.html">Volver al muro</a></p>`;

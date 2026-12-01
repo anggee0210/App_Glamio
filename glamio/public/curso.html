@@ -12,6 +12,8 @@
     <!-- Solo cuando la administradora llega desde «Ver como alumna» del Panel: botón para volver -->
     <div class="volver-panel oculto" id="volver-panel">
       <a class="boton secundario" id="enlace-volver-panel" href="/admin.html?pestana=cursos">← Volver a este curso en el Panel</a>    </div>
+    <!-- Para la alumna (y quien esté viendo un curso): volver a la lista de cursos (01/12) -->
+    <a class="boton secundario volver-cursos oculto" id="volver-cursos" href="/cursos.html">← Volver a los cursos</a>
     <!-- Diseño "Curso": foto a la izquierda y datos a la derecha (lo pinta pintarCabeceraCurso) -->
     <section id="curso" class="curso-cabecera"></section>
 
@@ -123,6 +125,9 @@
       if (param('desde') === 'panel' && usuaria && usuaria.perfil === 'administradora') {
         document.getElementById('enlace-volver-panel').href = '/admin.html?pestana=cursos&abierto=' + encodeURIComponent(id);
         document.getElementById('volver-panel').classList.remove('oculto');
+      } else {
+        // El resto (alumna, profesional, visitante): «← Volver a los cursos»
+        document.getElementById('volver-cursos').classList.remove('oculto');
       }
       try {
         curso = await api('/api/cursos/' + id);

@@ -80,8 +80,20 @@ async function leerNegocio(usuariaId) {
 
 // ---------- Rutas ----------
 
-// GET /api/profesionales → directorio público. Solo salen las que han rellenado «Mi negocio».
-// «certificada» = ha terminado algún curso en GLAMIO (lo mismo que la insignia de su perfil).
+// REGLA (02/12): la profesional puede rellenar «Mi negocio» cuando quiera, pero solo se enseña
+// (directorio y perfil público) cuando ha TERMINADO al menos un CURSO DE PAGO en GLAMIO.
+// Un curso gratis (p. ej. Manicura básica) no basta. «De pago» = lo que pagó al inscribirse
+// (inscripciones.importe > 0), así no cambia aunque luego se cambie el precio del curso.
+const SQL_CURSO_DE_PAGO = `EXISTS (SELECT 1 FROM inscripciones i
+  WHERE i.usuaria_id = u.id AND i.terminado AND i.importe > 0)`;
+
+async function tieneCursoDePago(usuariaId) {
+  const { rows } = await pool.query(`SELECT ${SQL_CURSO_DE_PAGO} AS si FROM usuarias u WHERE u.id = $1`, [usuariaId]);
+  return rows[0] ? rows[0].si : false;
+}
+
+// GET /api/profesionales → directorio público. Solo salen las que han rellenado «Mi negocio»
+// Y han terminado al menos un curso de pago en GLAMIO (regla del 02/12).
 router.get('/', async (req, res, next) => {
   try {
     const ciudad = limpio(req.query.ciudad);
@@ -96,6 +108,7 @@ router.get('/', async (req, res, next) => {
             ORDER BY t.fecha DESC LIMIT 1) AS foto
        FROM usuarias u JOIN fichas_profesionales n ON n.usuaria_id = u.id
        WHERE u.perfil = 'profesional' AND u.bloqueada_en IS NULL AND u.email_verificado_en IS NOT NULL
+         AND ${SQL_CURSO_DE_PAGO} -- ha terminado un curso de pago
          AND ($1 = '' OR n.ciudad ILIKE '%' || $1 || '%' OR n.zona ILIKE '%' || $1 || '%')
          AND ($2::int IS NULL OR $2 = ANY(n.especialidades))
        ORDER BY certificada DESC, u.nombre`, [ciudad, categoria]);
@@ -107,6 +120,16 @@ router.get('/', async (req, res, next) => {
 router.get('/mio', requierePerfil('profesional'), async (req, res, next) => {
   try {
     res.json(await leerNegocio(req.session.usuaria.id));
+  } catch (err) { next(err); }
+});
+
+// GET /api/profesionales/mio/estado → ¿ya se enseña su negocio? (para el aviso de «Mi negocio»)
+router.get('/mio/estado', requierePerfil('profesional'), async (req, res, next) => {
+  try {
+    const id = req.session.usuaria.id;
+    const cursoDePago = await tieneCursoDePago(id);
+    const tieneNegocio = !!(await leerNegocio(id));
+    res.json({ curso_de_pago: cursoDePago, tiene_negocio: tieneNegocio, visible: cursoDePago && tieneNegocio });
   } catch (err) { next(err); }
 });
 
@@ -127,3 +150,4 @@ module.exports = router;
 module.exports.validarNegocio = validarNegocio;
 module.exports.escribirNegocio = escribirNegocio;
 module.exports.leerNegocio = leerNegocio;
+module.exports.tieneCursoDePago = tieneCursoDePago;

@@ -181,10 +181,14 @@
 
     (async () => {
       const usuaria = await pintarCabecera();
-      // El menú solo lo enseña a la clienta; si otra persona abre la página, le explicamos para quién es
-      if (!usuaria || usuaria.perfil !== 'clienta') document.getElementById('aviso-perfil').classList.remove('oculto');
+      // Las citas son solo entre la clienta y la profesional (01/12): aquí reserva la clienta.
+      // La profesional las ve en «Mi agenda»; nadie más (tampoco la administradora).
+      if (!usuaria || usuaria.perfil !== 'clienta') {
+        document.querySelector('main').innerHTML = '<p class="mensaje">Esta página es solo para las clientas. Las profesionales ven sus citas en «Mi agenda».</p>';
+        return;
+      }
+      pintarTodo();
     })();
-    pintarTodo();
   </script>
 </body>
 </html>

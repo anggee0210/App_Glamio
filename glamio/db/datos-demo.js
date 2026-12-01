@@ -68,7 +68,10 @@ async function elegirCursos(bd) {
   const terminado = conLecciones[0];
   // El curso "a medias" mejor con 2 o más lecciones, para que se vea el progreso parcial
   const aMedias = conLecciones.slice(1).find(c => c.lecciones >= 2) || conLecciones[1];
-  return { terminado, aMedias };
+  // Un curso DE PAGO con lecciones: la profesional tiene que haber terminado uno para salir en el directorio
+  const dePago = conLecciones.find(c => Number(c.precio) > 0);
+  if (!dePago) throw new Error('Hace falta al menos un curso de pago con lecciones (créalo en el Panel)');
+  return { terminado, aMedias, dePago };
 }
 
 async function leccionesDe(bd, cursoId) {
@@ -86,7 +89,7 @@ async function crearDemo() {
       `SELECT id, nombre FROM usuarias WHERE perfil = 'administradora' ORDER BY id LIMIT 1`)).rows[0];
     if (!admin) throw new Error('No hay administradora. Créala antes con: node db/crear-admin.js');
 
-    const { terminado, aMedias } = await elegirCursos(bd);
+    const { terminado, aMedias, dePago } = await elegirCursos(bd);
     const leccionesA = await leccionesDe(bd, terminado.id);
     const leccionesB = await leccionesDe(bd, aMedias.id);
 
@@ -127,6 +130,21 @@ async function crearDemo() {
       `INSERT INTO resenas_cursos (usuaria_id, curso_id, estrellas, comentario, fecha)
        VALUES ($1, $2, 5, 'Muy bien explicado, paso a paso. Ya lo hago en casa a mis amigas 💅', NOW() - INTERVAL '1 day')`,
       [id.lucia, terminado.id]);
+
+    // Sofía (profesional) TERMINÓ hace tiempo ese curso y además uno DE PAGO: sin un curso de pago
+    // terminado no saldría en el directorio de Profesionales (regla del 02/12: primero se forma en GLAMIO)
+    const cursosSofia = [terminado, dePago].filter((c, i, lista) => lista.findIndex(x => x.id === c.id) === i);
+    for (const c of cursosSofia) {
+      await bd.query(
+        `INSERT INTO inscripciones (usuaria_id, curso_id, pagado, importe, terminado, terminado_en, fecha)
+         VALUES ($1, $2, TRUE, $3, TRUE, NOW() - INTERVAL '12 days', NOW() - INTERVAL '14 days')`,
+        [id.sofia, c.id, c.precio]);
+      for (const l of await leccionesDe(bd, c.id)) {
+        await bd.query(
+          `INSERT INTO progreso_lecciones (usuaria_id, leccion_id, fecha) VALUES ($1, $2, NOW() - INTERVAL '13 days')`,
+          [id.sofia, l.id]);
+      }
+    }
 
     // Duda de Lucía con dos respuestas: una de Sofía y la DESTACADA de la administradora (sin leer → aviso 🔔)
     const duda1 = (await bd.query(

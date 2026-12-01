@@ -22,6 +22,10 @@
       <span class="nf-estado oculto" id="estado"></span>
     </header>
 
+    <!-- Regla (02/12): sin curso terminado, su negocio no se enseña todavía -->
+    <p class="mensaje oculto" id="aviso-curso">Puedes ir rellenando tu negocio, pero <strong>no saldrás en el directorio
+      hasta que termines al menos un curso de pago en GLAMIO</strong> (los cursos gratuitos no cuentan).
+      Así las clientas saben que te has formado con nosotras. <a href="/cursos.html">Ver cursos</a></p>
     <p class="mensaje oculto" id="msg"></p>
 
     <div class="nf-zona oculto" id="zona">
@@ -55,11 +59,17 @@
       msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
-    // «Visible en el directorio» / «Todavía no sales»: se ve de un vistazo si ya está publicada
-    function pintarEstado(publicado) {
+    // «Visible en el directorio» / «Todavía no sales»: se ve de un vistazo si ya está publicada.
+    // Regla (02/12): solo sale si ha rellenado su negocio Y ha terminado al menos un curso DE PAGO en GLAMIO.
+    async function pintarEstado() {
+      const { curso_de_pago: certificada, visible } = await api('/api/profesionales/mio/estado');
       const e = document.getElementById('estado');
-      e.textContent = publicado ? 'Visible en el directorio' : 'Todavía no sales en el directorio';
-      e.className = 'nf-estado ' + (publicado ? 'ok' : 'pendiente');
+      e.textContent = visible ? 'Visible en el directorio' : 'Todavía no sales en el directorio';
+      e.className = 'nf-estado ' + (visible ? 'ok' : 'pendiente');
+      // Sin curso terminado: le explicamos por qué no sale y qué tiene que hacer
+      const aviso = document.getElementById('aviso-curso');
+      aviso.classList.toggle('oculto', certificada);
+      return visible;
     }
 
     // La tarjeta del directorio con lo que hay escrito AHORA en el formulario (sin guardar)
@@ -101,7 +111,7 @@
       try {
         const [negocio] = await Promise.all([api('/api/profesionales/mio'), cargarCategoriasNegocio()]);
         pintarFormulario(negocio);
-        pintarEstado(!!negocio);
+        await pintarEstado();
         document.getElementById('zona').classList.remove('oculto');
       } catch (err) {
         avisar('No se pudo cargar tu negocio: ' + err.message, true);
@@ -115,8 +125,9 @@
       try {
         const negocio = await api('/api/profesionales/mio', { method: 'PUT', body: leerFormNegocio(form) });
         pintarFormulario(negocio);
-        pintarEstado(true);
-        avisar('Guardado. Las clientas ya ven los cambios.');
+        const visible = await pintarEstado();
+        avisar(visible ? 'Guardado. Las clientas ya ven los cambios.'
+                       : 'Guardado. Saldrá en el directorio cuando termines tu primer curso de pago en GLAMIO.');
       } catch (err) {
         avisar(err.message, true); // ej. «Elige al menos una especialidad»
       } finally {

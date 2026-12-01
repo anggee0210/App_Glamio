@@ -115,7 +115,7 @@ function seccionActual() {
   if (p.endsWith('/muro.html')) return 'comunidad';
   if (p.endsWith('/calculadora.html')) return 'calculadora';
   if (p.endsWith('/avisos.html')) return 'avisos';
-  if (p.endsWith('/admin.html') || /\/simuladores\/(citas-agendadas|productos)\.html$/.test(p)) return 'panel';
+  if (p.endsWith('/admin.html') || /\/simuladores\/productos\.html$/.test(p)) return 'panel';
   if (p.endsWith('/reportes.html')) return 'reportes';
   if (p.endsWith('/bloqueadas.html')) return 'bloqueadas';
   if (p.endsWith('/alumnas.html')) return 'alumnas';
@@ -144,7 +144,9 @@ function htmlDerecha(usuaria) {
   return `<span class="menu-derecha">
     <span class="perfil" id="perfil">
       <button type="button" class="boton-perfil" aria-haspopup="true" aria-expanded="false">
-        <span class="inicial">${esc(usuaria.nombre.trim().charAt(0).toUpperCase())}</span>
+        ${usuaria.foto
+          ? `<img class="inicial" src="${esc(usuaria.foto)}" alt="">` /* su foto de perfil (01/12) */
+          : `<span class="inicial">${esc(usuaria.nombre.trim().charAt(0).toUpperCase())}</span>`}
         <span class="nombre-perfil">${esc(usuaria.nombre)}<small>${NOMBRES_PERFIL[usuaria.perfil] || ''}</small></span> ▾
       </button>
       <span class="menu-perfil">${negocio}${certificados}<a href="/cuenta.html">⚙️ Mi cuenta</a><a href="#" id="salir">Salir (${esc(usuaria.nombre)})</a></span>
@@ -198,8 +200,10 @@ const OPCIONES_LATERAL = [
   // Misma página que Alumnas, con ?perfil=profesional: su ficha personal y su «Mi negocio» (25/11)
   { grupo: 'Personas', clave: 'profesionales', href: '/alumnas.html?perfil=profesional', texto: 'Profesionales', icono: 'profesionales' },
   { grupo: 'Personas', clave: 'bloqueadas', href: '/bloqueadas.html', texto: 'Cuentas bloqueadas', icono: 'bloqueadas', extra: ' id="enlace-bloqueadas" title="Cuentas bloqueadas por 3 intentos fallidos"', contador: '<span class="contador oculto"></span>' },
-  // Simuladores (solo vista previa, sin base de datos): la agenda de citas y los productos de la Tienda
-  { grupo: 'Vista previa', clave: 'citasagendadas', href: '/simuladores/citas-agendadas.html', texto: 'Citas agendadas', icono: 'citas' },
+  // Simuladores (solo vista previa, sin base de datos): los productos de la Tienda.
+  // «Citas agendadas» ya no está en el menú (01/12): la cita es entre la clienta y la profesional
+  // (Citas / Mi agenda) y la academia no necesita ver sus datos. La página se guarda por si más
+  // adelante se quieren mostrar cifras generales sin nombres.
   { grupo: 'Vista previa', clave: 'productosventa', href: '/simuladores/productos.html', texto: 'Productos en venta', icono: 'productos' },
 ];
 
@@ -237,7 +241,6 @@ function claveLateral() {
   if (p.endsWith('/reportes.html')) return 'reportes';
   if (p.endsWith('/bloqueadas.html')) return 'bloqueadas';
   if (p.endsWith('/alumnas.html')) return param('perfil') === 'profesional' ? 'profesionales' : 'alumnas';
-  if (p.endsWith('/simuladores/citas-agendadas.html')) return 'citasagendadas';
   if (p.endsWith('/simuladores/productos.html')) return 'productosventa';
   if (param('pestana') === 'leccion') return 'cursos'; // la lección se edita desde «Mis cursos»
   return param('pestana') || 'resumen';
@@ -329,7 +332,7 @@ async function pintarCabecera() {
   activarSalir();
   activarPerfil();
   // La administradora tiene además el menú lateral en sus páginas de gestión
-  if (usuaria && usuaria.perfil === 'administradora' && /\/(admin|reportes|bloqueadas|alumnas|simuladores\/citas-agendadas|simuladores\/productos)\.html$/.test(location.pathname)) pintarLateral();
+  if (usuaria && usuaria.perfil === 'administradora' && /\/(admin|reportes|bloqueadas|alumnas|simuladores\/productos)\.html$/.test(location.pathname)) pintarLateral();
   if (usuaria) {
     usuariaCampana = usuaria;
     actualizarCampana();

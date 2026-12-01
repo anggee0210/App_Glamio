@@ -100,12 +100,11 @@
     };
 
     (async () => {
-      const usuaria = await pintarCabecera();
-      if (!usuaria || usuaria.perfil !== 'administradora') {
-        document.querySelector('main').innerHTML = '<p class="mensaje">Esta página es solo para la administradora.</p>';
-        return;
-      }
-      pintar();
+      await pintarCabecera();
+      // Cerrada para todas (01/12): las citas son solo de la clienta y la profesional.
+      // La página se guarda (sin enlace en el menú) por si más adelante la academia
+      // quiere ver cifras generales sin nombres; para volver a abrirla, llamar a pintar().
+      document.querySelector('main').innerHTML = '<p class="mensaje">Las citas son solo de la clienta y la profesional: la clienta reserva en «Citas» y la profesional las gestiona en «Mi agenda».</p>';
     })();
   </script>
 </body>

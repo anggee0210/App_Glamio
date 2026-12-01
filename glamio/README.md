@@ -15,7 +15,7 @@ App web de formación en belleza (uñas, cabello y cejas): **academia de cursos*
 |---|---|
 | **Administradora** | Crea, edita y borra cursos, lecciones y materiales · sube guías teóricas en PDF · diseña el certificado · responde dudas y marca la ⭐ destacada · responde reseñas · revisa los reportes · ve las **estadísticas** · gestiona las **alumnas** (ficha personal, modificar, borrar) y desbloquea cuentas |
 | **Alumna** | Se inscribe (gratis o con pago simulado) · ve lecciones y marca su progreso · certificado · compra guías · pregunta con foto · calculadora · publica sus trabajos · reseña cursos terminados · ve su **ficha personal** en Mi cuenta (sin poder cambiarla) · tiene **perfil público** (fase 2) |
-| **Profesional** | Cursos, comunidad, calculadora y trabajos · **ficha personal** privada y **«Mi negocio»** público (salón, ciudad y zona, especialidades, Instagram), que edita ella · sale en el **directorio de Profesionales** con su **carta de servicios** · **📅 Mi agenda** (simulador de citas) · insignia «Profesional certificada» |
+| **Profesional** | Cursos, comunidad, calculadora y trabajos · **ficha personal** privada y **«Mi negocio»** público (salón, ciudad y zona, especialidades, Instagram), que edita ella · sale en el **directorio de Profesionales** con su **carta de servicios** cuando ha **terminado al menos un curso de pago** · **📅 Mi agenda** (simulador de citas) · insignia «Profesional certificada» |
 | **Clienta** | El **muro** en lectura (trabajos con permiso de su autora) y **💜 Mi Estilo**: guarda con ♡ los que le gustan (fase 2) |
 
 La cuenta de la administradora no se puede crear desde la web: se crea con `db/crear-admin.js`.
@@ -51,9 +51,11 @@ La cuenta de la administradora no se puede crear desde la web: se crea con `db/c
   - Al **3.er intento fallido** la cuenta se bloquea y solo la administradora la desbloquea. La página de entrar sale siempre **en blanco**.
 - **💼 Profesionales (25/11)**
   - **Mi negocio** (`mi-negocio.html`): salón, ciudad y zona (nunca la dirección), especialidades, años, a domicilio, Instagram y «Sobre mí», con vista previa en vivo de cómo la ven las clientas. Lo edita ella misma.
-  - **Directorio de Profesionales** (`profesionales.html`): público, por ciudad o zona y especialidad, con el sello «Certificada GLAMIO» si terminó cursos y su precio «desde». Nunca datos personales.
+  - **Directorio de Profesionales** (`profesionales.html`): público, por ciudad o zona y especialidad, con su precio «desde». Nunca datos personales. En el PC, buscador a la derecha y tarjetas horizontales (dos por fila).
+  - **Regla (02/12): primero se forma en GLAMIO.** Puede rellenar «Mi negocio» cuando quiera, pero **solo sale en el directorio y enseña su negocio cuando ha terminado al menos un curso de pago** (los gratuitos no cuentan; se mira lo que pagó, `inscripciones.importe > 0`). Mientras tanto, Mi negocio le dice «Todavía no sales en el directorio» y por qué.
   - Su **perfil público** enseña primero su negocio y su **carta de servicios** (los precios de su calculadora).
   - **📅 Mi agenda** (`simuladores/mi-agenda.html`, vista previa de la fase 2): citas de ejemplo con sus servicios reales; confirmar, cancelar y recuperar.
+  - **Las citas son solo de la clienta y la profesional** (01/12): la clienta reserva en **Citas** y la profesional las gestiona en **Mi agenda**. La administradora no las ve (no está en el Panel), para no enseñar datos de clientas que no necesita.
   - En el Panel, **Profesionales** (`alumnas.html?perfil=profesional`): su ficha, su negocio, sus cursos y sus dudas.
 - **👩‍🎓 Ficha personal de la alumna (y de la profesional)**
   - Nombre completo, lugar de nacimiento (país y ciudad), **documento de identidad según el país** (España → DNI, Colombia → Cédula de ciudadanía, México → CURP… y «Otro país» → Pasaporte; si nació fuera de España puede dar su **NIE**), fecha de nacimiento, dirección y teléfono.
@@ -77,6 +79,8 @@ La cuenta de la administradora no se puede crear desde la web: se crea con `db/c
 
 - Página `perfil.html?id=N`, que puede ver **cualquiera** (también sin cuenta). Se llega pulsando el nombre de la autora en el muro o en Mi Estilo, o desde «👤 Mi perfil público» en el menú del círculo.
 - Muestra nombre, insignia («Alumna/Profesional certificada» solo si ha terminado algún curso), cursos terminados, trabajos y servicios. **Nunca el email.**
+- **Foto de perfil** (01/12): en su propio perfil, la alumna o la profesional pulsa **Poner foto** / **Cambiar foto** / **Quitar** (solo imágenes, máximo 5 MB; al cambiarla se borra la anterior). Sale en su perfil y en el círculo de arriba. `PUT/DELETE /api/perfil/mi-foto`, columna `usuarias.foto`.
+- En el PC, el contenido va en **dos columnas**: a la izquierda quién es (su negocio, sus cursos) y a la derecha lo que ofrece (carta de servicios, trabajos). En el móvil, una sola columna.
 - Los trabajos siguen la **misma regla que el muro**: a la clienta y a quien no tiene cuenta solo le salen los que tienen permiso; los reportados no salen.
 - Servicios: en **Calculadora → Mis servicios**, la casilla **«👁 Mostrar en mi perfil»** (por defecto, desmarcada). Sale el nombre, los minutos y el precio, sin el desglose de costes.
 
@@ -268,7 +272,7 @@ Guarda en **`Documentos\GLAMIO-copias\glamio-AAAA-MM-DD_HH-MM\`** la base de dat
 npm test              # con correos reales (si el .env tiene Gmail)
 npm run test:simulado # sin enviar correos, más rápido
 ```
-Usan una base de datos aparte (`glamio_test`): **no tocan tus datos**. Ahora mismo pasan **127 pruebas** (login, bloqueo, recuperación, Mi cuenta, permisos, comunidad, reseñas, calculadora, ficha de la alumna y guías).
+Usan una base de datos aparte (`glamio_test`): **no tocan tus datos**. Ahora mismo pasan **130 pruebas** (login, bloqueo, recuperación, Mi cuenta, permisos, comunidad, reseñas, calculadora, ficha de la alumna, profesionales y guías).
 
 ## Hooks (protecciones automáticas)
 
@@ -291,7 +295,7 @@ El hook de Git se activa una vez por ordenador, desde la carpeta del repositorio
 6. **Moderación**: reportar algo con un motivo. Se oculta, y la administradora lo revisa en **⚑ Reportes**.
 7. **Estadísticas**: como administradora, **Panel → Panel principal**: visitas y cursos vendidos por mes.
 8. **Alumnas**: registrarse como alumna rellenando la ficha (al elegir el país cambia el documento que se pide). En **Panel → Alumnas** abrirla: su ficha, sus cursos y su **historial de dudas**. Entrar como esa alumna y ver la ficha en **Mi cuenta → Mis datos**, sin poder cambiarla.
-9. **Profesionales**: como clienta (o sin cuenta), **Profesionales** → buscar «Madrid» → abrir a Sofía: su negocio y su carta de servicios. Como profesional, **Mi negocio** (cambiar algo y ver la vista previa) y **📅 Mi agenda** (confirmar una cita). Con `npm run db:demo` sale Sofía (sofia.demo@example.com).
+9. **Profesionales**: como clienta (o sin cuenta), **Profesionales** → buscar «Madrid» → abrir a Sofía: su negocio y su carta de servicios. Como profesional, **Mi negocio** (cambiar algo y ver la vista previa) y **📅 Mi agenda** (confirmar una cita). Con `npm run db:demo` sale Sofía (sofia.demo@example.com), que ha terminado un curso gratis y uno de pago. Paula Profesional, sin cursos, no sale.
 
 ---
 
@@ -308,6 +312,9 @@ El hook de Git se activa una vez por ordenador, desde la carpeta del repositorio
 | La clienta solo recibe trabajos con permiso y no reportados (RN-22) | Filtro en el servidor, `routes/trabajos.js` |
 | Mi Estilo: solo la clienta guarda favoritos, sin repetir, y solo de trabajos con permiso | `requierePerfil('clienta')` en `routes/mi-estilo.js` + clave primaria doble + trigger `favorito_solo_clienta` |
 | El perfil público nunca enseña el email; los trabajos, con la regla del muro; los servicios, solo si ella los marca | `routes/perfil.js` + `PUT /api/servicios/:id/publico` (solo la dueña) |
+| La profesional solo sale en el directorio y enseña su negocio si ha terminado al menos un curso **de pago** | `SQL_CURSO_DE_PAGO` / `tieneCursoDePago()` en `routes/profesionales.js` (directorio, `/mio/estado`) y `routes/perfil.js` |
+| Foto de perfil: solo alumna y profesional, solo imágenes de hasta 5 MB | `PUT /api/perfil/mi-foto` con `requierePerfil` + `rechazar()` |
+| Las citas solo las ven la clienta (Citas) y la profesional (Mi agenda) | Comprobación de perfil en `simuladores/citas.html` y `mi-agenda.html` |
 | Solo se reporta lo que una misma puede ver | `puedeReportar()` en `routes/reportes.js` |
 | Las guías solo las descarga quien las compró | `privado/guias` (no pública) + comprobación de compra en `routes/guias.js` |
 | Borrar un curso con inscritas pide una segunda confirmación | `DELETE /api/cursos/:id` responde 409 hasta `?confirmar=si` |

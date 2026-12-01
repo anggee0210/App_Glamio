@@ -12,18 +12,23 @@
   <main>
     <!-- Directorio de profesionales (25/11): lo ve cualquiera, también sin cuenta.
          Solo salen las que han rellenado «Mi negocio». Nunca sus datos personales. -->
-    <header class="catalogo-cabecera">
-      <p class="catalogo-antetitulo">Directorio GLAMIO</p>
-      <h1 class="catalogo-titulo">Encuentra tu profesional</h1>
-      <p class="catalogo-sub">Profesionales de uñas, cabello y cejas. «Certificada GLAMIO» = ha terminado cursos en nuestra academia.</p>
-    </header>
+    <!-- En el PC (02/12): título a la izquierda y buscador + especialidades a la derecha -->
+    <div class="prof-arriba">
+      <header class="catalogo-cabecera">
+        <p class="catalogo-antetitulo">Directorio GLAMIO</p>
+        <h1 class="catalogo-titulo">Encuentra tu profesional</h1>
+        <p class="catalogo-sub">Profesionales de uñas, cabello y cejas. «Certificada GLAMIO» = ha terminado cursos en nuestra academia.</p>
+      </header>
 
-    <form class="prof-buscar" id="buscar" role="search">
-      <label class="visualmente-oculto" for="ciudad">Ciudad o zona</label>
-      <input id="ciudad" name="ciudad" placeholder="Ciudad o zona (ej. Madrid)" autocomplete="off">
-      <button class="boton">Buscar</button>
-    </form>
-    <nav class="catalogo-pestanas" id="pestanas" aria-label="Especialidad"></nav>
+      <div class="prof-filtros">
+        <form class="prof-buscar" id="buscar" role="search">
+          <label class="visualmente-oculto" for="ciudad">Ciudad o zona</label>
+          <input id="ciudad" name="ciudad" placeholder="Ciudad o zona (ej. Madrid)" autocomplete="off">
+          <button class="boton">Buscar</button>
+        </form>
+        <nav class="catalogo-pestanas" id="pestanas" aria-label="Especialidad"></nav>
+      </div>
+    </div>
 
     <div class="prof-lista" id="lista"><p class="ayuda">Cargando…</p></div>
   </main>

@@ -96,7 +96,7 @@ async function cargarSesion(req, res, next) {
   try {
     const id = huella(token);
     const { rows } = await pool.query(
-      `SELECT s.caduca_en, u.id, u.nombre, u.email, u.perfil, u.email_verificado_en
+      `SELECT s.caduca_en, u.id, u.nombre, u.email, u.perfil, u.foto, u.email_verificado_en
        FROM sesiones s JOIN usuarias u ON u.id = s.usuaria_id
        WHERE s.id = $1 AND s.caduca_en > NOW()
          AND u.bloqueada_en IS NULL`, [id]); // una cuenta bloqueada no tiene sesión
@@ -111,6 +111,7 @@ async function cargarSesion(req, res, next) {
     req.session.id = id;
     req.session.usuaria = {
       id: fila.id, nombre: fila.nombre, email: fila.email, perfil: fila.perfil,
+      foto: fila.foto, // foto de perfil (01/12): la cabecera la enseña en el círculo
       email_verificado: fila.email_verificado_en !== null
     };
 

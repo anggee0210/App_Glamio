@@ -2508,3 +2508,53 @@ input.fecha-grande.sin-icono-nativo {
 .cal-dias button.hoy { outline: 1.5px solid var(--lila); }
 .cal-dias button.elegido { background: var(--rosa); color: #fff; font-weight: 700; }
 .cal-dias button:disabled { color: #c9bcc4; cursor: not-allowed; }
+
+/* ========== CURSO · «← Volver a los cursos» encima de la foto del curso (01/12) ========== */
+.volver-cursos { display: inline-block; margin: 0 0 18px; text-decoration: none; }
+.volver-cursos.oculto { display: none; }
+@media (max-width: 640px) { .volver-cursos { display: block; text-align: center; } }
+
+/* ========== FOTO DE PERFIL (01/12): la alumna o la profesional pone su foto en su perfil ========== */
+/* La foto ocupa el mismo círculo que la inicial (en el perfil y en la cabecera) */
+img.perfil-avatar, img.inicial { object-fit: cover; padding: 0; display: block; }
+.perfil-foto { display: flex; flex-direction: column; align-items: center; gap: 10px; flex-shrink: 0; }
+.perfil-foto-botones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.perfil-foto-botones .boton-opcion { margin: 0; cursor: pointer; font: inherit; font-size: .9rem; font-weight: 600; padding: 6px 12px; }
+.perfil-cabecera #error-foto { margin: 0; }
+
+/* ========== PERFIL y DIRECTORIO de profesionales ajustados a la pantalla del PC (02/12) ========== */
+/* --- Perfil (alumna y profesional): en el móvil, una columna con cada apartado en su orden --- */
+.perfil-cuerpo { display: flex; flex-direction: column; }
+.perfil-col { display: contents; } /* en el móvil las columnas «desaparecen» y manda el order */
+.perfil-cuerpo .b-cursos { order: 1; }
+.perfil-cuerpo .b-servicios { order: 2; }
+.perfil-cuerpo .b-trabajos { order: 3; }
+.perfil-cuerpo.es-profesional .b-negocio { order: 1; }   /* profesional: negocio → carta → trabajos → cursos */
+.perfil-cuerpo.es-profesional .b-servicios { order: 2; }
+.perfil-cuerpo.es-profesional .b-trabajos { order: 3; }
+.perfil-cuerpo.es-profesional .b-cursos { order: 4; }
+
+@media (min-width: 981px) {
+  /* Dos columnas: izquierda = quién es (negocio, cursos) · derecha = lo que ofrece (servicios, trabajos) */
+  .perfil-cuerpo { display: grid; grid-template-columns: minmax(320px, 1fr) 2fr; gap: 24px; align-items: start; margin-top: 6px; }
+  .perfil-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .perfil-cuerpo .perfil-bloque { margin: 0; background: #fff; border: 1px solid var(--borde); border-radius: 22px;
+    box-shadow: var(--sombra); padding: 22px 26px; }
+  .perfil-cuerpo .perfil-cursos { flex-direction: column; align-items: flex-start; }
+  .perfil-cuerpo .perfil-servicios { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .perfil-cuerpo .perfil-trabajos { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  /* Dentro de una tarjeta blanca, las tarjetas de dentro no necesitan sombra */
+  .perfil-cuerpo .perfil-servicio, .perfil-cuerpo .perfil-trabajo, .perfil-cuerpo .perfil-curso { box-shadow: none; }
+
+  /* --- Directorio: título a la izquierda, buscador y especialidades a la derecha --- */
+  .prof-arriba { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px 56px; align-items: end; margin-bottom: 30px; }
+  .prof-arriba .catalogo-cabecera { margin: 8px 0 0; max-width: none; }
+  .prof-filtros .prof-buscar { max-width: none; }
+  .prof-filtros .catalogo-pestanas { margin-bottom: 0; }
+  /* Tarjetas horizontales (foto | datos), dos por fila */
+  .prof-lista { grid-template-columns: repeat(auto-fill, minmax(max(480px, 40%), 1fr)); gap: 24px; } /* como mucho 2 por fila */
+  .prof-tarjeta { flex-direction: row; min-height: 240px; }
+  .prof-tarjeta .prof-foto { width: 42%; flex-shrink: 0; aspect-ratio: auto; }
+  .prof-tarjeta .prof-cuerpo { padding: 22px 26px; gap: 8px; }
+  .prof-tarjeta .prof-nombre { font-size: 1.6rem; }
+}
