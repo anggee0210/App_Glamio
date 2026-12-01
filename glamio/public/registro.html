@@ -73,15 +73,38 @@
           <div id="campos-ficha"></div>
         </section>
 
-        <!-- Mi negocio: solo si elige "Profesional" (25/11). Lo verán las clientas; lo podrá cambiar ella misma -->
-        <section class="registro-ficha oculto" id="zona-negocio" aria-labelledby="titulo-negocio">
-          <h2 id="titulo-negocio">Tu negocio</h2>
-          <p class="ayuda">Esto sí lo verán las clientas en tu perfil y en el directorio de Profesionales. Podrás cambiarlo cuando quieras desde «Mi negocio».</p>
-          <div id="campos-negocio"></div>
-        </section>
-
         <p class="mensaje error oculto" id="msg"></p>
+        <!-- Alumna y clienta: «Registrarme». Profesional: «Continuar», que abre la ventana de abajo (02/12) -->
         <button class="boton boton-ancho" id="registrarme">Registrarme</button>
+
+        <!-- PROFESIONAL (02/12): sus datos personales y su negocio van en una VENTANA APARTE, grande,
+             con las dos partes una al lado de la otra. Está dentro del <form>, así que «Registrarme»
+             de la ventana envía todo junto (cuenta + ficha + negocio). -->
+        <div class="ventana-pro oculto" id="ventana-pro" role="dialog" aria-modal="true" aria-labelledby="titulo-ventana-pro">
+          <div class="ventana-pro-caja">
+            <header class="ventana-pro-cabeza">
+              <p class="ventana-pro-paso">Paso 2 de 2 · Profesional</p>
+              <h2 id="titulo-ventana-pro">Completa tu perfil de profesional</h2>
+            </header>
+            <div class="ventana-pro-cuerpo" id="cuerpo-ventana-pro">
+              <!-- Aquí se mueve «Tus datos personales» cuando elige Profesional -->
+              <!-- Mi negocio (25/11). Lo verán las clientas; lo podrá cambiar ella misma -->
+              <section class="registro-ficha oculto" id="zona-negocio" aria-labelledby="titulo-negocio">
+                <h2 id="titulo-negocio">Lo que verán las clientas</h2>
+                <p class="ayuda">Esto sí lo verán las clientas en tu perfil y en el directorio de Profesionales
+                  (cuando termines tu primer curso de pago). Podrás cambiarlo cuando quieras desde «Mi negocio».</p>
+                <div id="campos-negocio"></div>
+              </section>
+            </div>
+            <footer class="ventana-pro-pie">
+              <p class="mensaje error oculto" id="msg-pro"></p>
+              <div class="ventana-pro-botones">
+                <button type="button" class="boton secundario" id="volver-pro">← Volver</button>
+                <button class="boton" id="registrarme-pro">Registrarme</button>
+              </div>
+            </footer>
+          </div>
+        </div>
       </form>
 
       <a class="boton-contorno" href="/login.html">¿Ya tienes cuenta? <strong>Entrar</strong></a>
@@ -135,7 +158,57 @@
         camposFicha.innerHTML = '<p class="mensaje error">No se pudo cargar la lista de países. Recarga la página.</p>';
       }
     }
-    form.querySelectorAll('[name=perfil]').forEach(r => r.addEventListener('change', pintarFicha));
+    // ---------- PROFESIONAL: ventana aparte (02/12) ----------
+    const ventana = document.getElementById('ventana-pro');
+    const cuerpoVentana = document.getElementById('cuerpo-ventana-pro');
+    const botonPrincipal = document.getElementById('registrarme');
+    const msgPrincipal = document.getElementById('msg');
+
+    // Según el perfil: la profesional lleva su ficha DENTRO de la ventana y el botón dice «Continuar»;
+    // la alumna la tiene debajo de las tarjetas, como siempre, y el botón dice «Registrarme».
+    function colocarSegunPerfil() {
+      const esProfesional = form.perfil.value === 'profesional';
+      if (esProfesional) cuerpoVentana.insertBefore(zonaFicha, zonaNegocio);
+      else msgPrincipal.before(zonaFicha);
+      // «Continuar» no envía (type="button"): así el navegador no se queja de los campos de la ventana cerrada
+      botonPrincipal.type = esProfesional ? 'button' : 'submit';
+      botonPrincipal.textContent = esProfesional ? 'Continuar →' : 'Registrarme';
+    }
+
+    function abrirVentana() {
+      ventana.classList.remove('oculto');
+      document.body.classList.add('con-ventana'); // que no se mueva la página de detrás
+      cuerpoVentana.scrollTop = 0;
+      const primero = cuerpoVentana.querySelector('input, select');
+      if (primero) primero.focus();
+    }
+    function cerrarVentana() {
+      ventana.classList.add('oculto');
+      document.body.classList.remove('con-ventana');
+      botonPrincipal.focus();
+    }
+
+    // «Continuar»: primero comprueba nombre, email y contraseña (lo de arriba) y luego abre la ventana
+    botonPrincipal.addEventListener('click', () => {
+      if (form.perfil.value !== 'profesional') return; // alumna y clienta: envío normal
+      for (const campo of [form.nombre, form.email, form.password]) {
+        if (!campo.reportValidity()) return; // el navegador enseña qué falta
+      }
+      msgPrincipal.classList.add('oculto');
+      abrirVentana();
+    });
+    // Enter en nombre/email/contraseña (profesional, ventana cerrada) = pulsar «Continuar»
+    form.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || form.perfil.value !== 'profesional' || !ventana.classList.contains('oculto')) return;
+      if (e.target.tagName === 'INPUT') { e.preventDefault(); botonPrincipal.click(); }
+    });
+    document.getElementById('volver-pro').onclick = cerrarVentana;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !ventana.classList.contains('oculto')) cerrarVentana();
+    });
+
+    form.querySelectorAll('[name=perfil]').forEach(r => r.addEventListener('change', () => { colocarSegunPerfil(); pintarFicha(); }));
+    colocarSegunPerfil();
     pintarFicha(); // "Alumna" sale marcada al empezar
 
     // Lo que se manda al servidor: los datos de la cuenta y, si es alumna, su ficha aparte
@@ -157,12 +230,16 @@
 
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const boton = document.getElementById('registrarme');
-      const msg = document.getElementById('msg');
+      // Con la ventana de la profesional abierta, el botón y los mensajes son los de la ventana
+      const enVentana = !ventana.classList.contains('oculto');
+      const boton = document.getElementById(enVentana ? 'registrarme-pro' : 'registrarme');
+      let msg = document.getElementById(enVentana ? 'msg-pro' : 'msg');
       boton.disabled = true;
       try {
         // Ya no entra directamente: primero tiene que confirmar su email con el enlace del correo
         const res = await api('/api/auth/registro', { method: 'POST', body: datosRegistro() });
+        // Todo bien: se cierra la ventana y el aviso del correo sale en la pantalla principal
+        if (enVentana) { cerrarVentana(); msg = msgPrincipal; }
         // Escondemos los campos (el mensaje está dentro del formulario, así que el formulario se queda)
         e.target.querySelectorAll('label, fieldset, button, .registro-ficha, .ayuda-campo').forEach(el => el.classList.add('oculto'));
         msg.classList.remove('error', 'oculto');
@@ -173,13 +250,12 @@
         msg.classList.remove('oculto');
         boton.disabled = false;
         // ¿Errata en el email (ej. gmai.com)? Dos botones: usar la corrección o confirmar el suyo
-        if (err.datos && err.datos.sugerencia) mostrarSugerencia(err.datos.sugerencia);
+        if (err.datos && err.datos.sugerencia) mostrarSugerencia(err.datos.sugerencia, msg);
       }
     };
 
     // «¿Quisiste decir ana@gmail.com?» → [Usar ana@gmail.com] [Mi email está bien]
-    function mostrarSugerencia(corregido) {
-      const msg = document.getElementById('msg');
+    function mostrarSugerencia(corregido, msg) {
       const caja = document.createElement('span');
       caja.className = 'sugerencia-email';
       caja.innerHTML = `<button type="button" class="boton" data-usar>Usar ${esc(corregido)}</button>

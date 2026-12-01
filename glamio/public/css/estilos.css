@@ -2558,3 +2558,34 @@ img.perfil-avatar, img.inicial { object-fit: cover; padding: 0; display: block; 
   .prof-tarjeta .prof-cuerpo { padding: 22px 26px; gap: 8px; }
   .prof-tarjeta .prof-nombre { font-size: 1.6rem; }
 }
+
+/* ========== REGISTRO · la profesional completa su perfil en una VENTANA APARTE (02/12) ========== */
+.ventana-pro { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(36, 9, 44, .62); }
+.ventana-pro.oculto { display: none; }
+body.con-ventana { overflow: hidden; } /* la página de detrás no se mueve */
+.ventana-pro-caja { width: min(1240px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
+  background: #fdf8fd; border-radius: 26px; box-shadow: 0 30px 80px rgba(20, 4, 26, .45); overflow: hidden; text-align: left; }
+.ventana-pro-cabeza { padding: 22px 32px 16px; border-bottom: 1px solid var(--borde); background: #fff; }
+.ventana-pro-paso { margin: 0 0 4px; font-size: .85rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--principal); }
+.ventana-pro-cabeza h2 { margin: 0; font-size: 1.9rem; }
+/* Las dos partes una al lado de la otra: datos personales | tu negocio */
+.ventana-pro-cuerpo { flex: 1; overflow-y: auto; padding: 24px 32px; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 24px; align-items: start; }
+.ventana-pro-cuerpo .registro-ficha { margin: 0; }
+.ventana-pro-pie { padding: 14px 32px 18px; border-top: 1px solid var(--borde); background: #fff; display: flex;
+  flex-direction: column; gap: 10px; }
+.ventana-pro-pie .mensaje { margin: 0; }
+.ventana-pro-botones { display: flex; justify-content: space-between; gap: 12px; }
+.ventana-pro-botones .boton { margin: 0; min-width: 180px; }
+
+@media (max-width: 860px) {
+  /* En el móvil la ventana ocupa toda la pantalla y las dos partes van una debajo de la otra */
+  .ventana-pro { padding: 0; }
+  .ventana-pro-caja { max-height: 100vh; height: 100%; border-radius: 0; }
+  .ventana-pro-cabeza { padding: 16px 18px 12px; }
+  .ventana-pro-cabeza h2 { font-size: 1.45rem; }
+  .ventana-pro-cuerpo { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
+  .ventana-pro-pie { padding: 12px 16px 16px; }
+  .ventana-pro-botones .boton { min-width: 0; flex: 1; }
+}
