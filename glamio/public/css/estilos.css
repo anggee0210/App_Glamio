@@ -2589,3 +2589,22 @@ body.con-ventana { overflow: hidden; } /* la página de detrás no se mueve */
   .ventana-pro-pie { padding: 12px 16px 16px; }
   .ventana-pro-botones .boton { min-width: 0; flex: 1; }
 }
+
+/* ========== REPORTES PENDIENTES con letras más grandes (02/12) ========== */
+main.pagina-reportes { max-width: 980px; } /* un poco más ancho para que la letra grande no quede apretada */
+.pagina-reportes h1 { font-size: 2.6rem; }
+.pagina-reportes > .ayuda { font-size: 1.2rem; line-height: 1.6; }
+.pagina-reportes .mensaje { font-size: 1.2rem; }
+.pagina-reportes .reporte { padding: 24px 28px; margin-bottom: 18px !important; }
+.pagina-reportes .reporte p, .pagina-reportes .reporte li { font-size: 1.25rem; line-height: 1.55; }
+.pagina-reportes .reporte .ayuda { font-size: 1.12rem; }
+.pagina-reportes .reporte .etiqueta { font-size: 1.1rem; padding: 6px 16px; }
+.pagina-reportes .reporte .estrellas { font-size: 1.4rem; }
+.pagina-reportes .reporte-contenido img { width: 150px; height: 150px; }
+.pagina-reportes .reporte .chip { font-size: 1.15rem; padding: 12px 22px; }
+@media (max-width: 640px) {
+  .pagina-reportes h1 { font-size: 2rem; }
+  .pagina-reportes .reporte { padding: 18px; }
+  .pagina-reportes .reporte p, .pagina-reportes .reporte li { font-size: 1.1rem; }
+  .pagina-reportes .reporte .chip { width: 100%; }
+}
