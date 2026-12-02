@@ -3,191 +3,101 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agendar cita (simulador) – GLAMIO</title>
+  <title>Mis citas (simulador) – GLAMIO</title>
   <link rel="stylesheet" href="/css/estilos.css">
+  <link rel="icon" href="/img/favicon.png">
 </head>
 <body>
   <header class="cabecera"><a href="/index.html" class="logo">GLAMIO</a><nav class="menu"></nav></header>
-  <main class="sim-pagina">
-    <!-- FASE 2 · CITAS — SOLO SIMULADOR (para la clienta).
-         No usa la base de datos ni el servidor: las profesionales y sus servicios son de ejemplo
-         y las citas viven solo en este navegador (localStorage). Sirve para enseñar la idea. -->
-    <p class="sim-aviso"><b>Vista previa · Fase 2</b> Es un simulador: las profesionales y los servicios son de ejemplo
-      y la cita no se guarda en GLAMIO. <button type="button" class="sim-enlace" id="reiniciar">Reiniciar simulador</button></p>
-    <p class="sim-aviso sim-aviso-perfil oculto" id="aviso-perfil">Así es como la <b>clienta</b> reservará una cita con una profesional.</p>
+  <main class="sim-pagina ag-pagina">
+    <!-- SIMULADOR (vista previa de la fase 2) para la CLIENTA (02/12).
+         Las citas se piden desde el PERFIL de cada profesional (Profesionales → su perfil → «Pedir cita»).
+         Aquí la clienta ve todas las suyas y si la profesional ya las ha confirmado (GET /api/citas/mias).
+         No hay pago por la app (se paga en el salón) ni correos. -->
+    <p class="sim-aviso"><b>Vista previa · Fase 2</b> Simulador de citas: no se paga nada por la app (se paga en el salón).</p>
 
-    <header class="catalogo-cabecera">
-      <p class="catalogo-antetitulo">Citas GLAMIO</p>
-      <h1 class="catalogo-titulo">Reserva con una profesional</h1>
-      <p class="catalogo-sub">Elige a la profesional, el servicio, el día y la hora. El precio y la duración salen de su calculadora.</p>
+    <header class="al-titulo">
+      <p class="al-antetitulo">Clienta</p>
+      <h1>Mis citas</h1>
+      <p class="al-sub">Las citas que has pedido. Para pedir una nueva, entra en el perfil de una profesional
+        desde <a href="/profesionales.html">Profesionales</a> y pulsa «Pedir cita».</p>
     </header>
 
-    <div class="sim-citas">
-      <div class="sim-pasos">
-        <section class="sim-paso"><h2><span>1</span> Profesional</h2><div class="sim-profesionales" id="profesionales"></div></section>
-        <section class="sim-paso"><h2><span>2</span> Servicio</h2><div class="sim-servicios" id="servicios"></div></section>
-        <section class="sim-paso"><h2><span>3</span> Día</h2><div class="sim-dias" id="dias"></div></section>
-        <section class="sim-paso"><h2><span>4</span> Hora</h2><div class="sim-horas" id="horas"></div></section>
-      </div>
-
-      <!-- Resumen y «Mis citas»: a la derecha en el PC, debajo en el móvil -->
-      <aside class="sim-resumen">
-        <div class="sim-caja" id="resumen"></div>
-        <div class="sim-caja" id="mis-citas"></div>
-      </aside>
-    </div>
+    <p class="mensaje oculto" id="mensaje"></p>
+    <div class="ag-lista" id="lista"><p class="ayuda">Cargando…</p></div>
   </main>
 
   <script src="/js/api.js"></script>
   <script src="/simuladores/datos-simulador.js"></script>
   <script>
-    // Profesionales, horas y citas guardadas: en /simuladores/datos-simulador.js (los comparte con la página de la administradora)
-    const DIAS_VISTOS = 14; // se puede reservar en los próximos 14 días (sin domingos)
-    let citas = leerCitas();
-    const eleccion = { profesional: null, servicio: null, dia: null, hora: null };
-    let mensaje = '';
+    const ESTADOS = { pendiente: 'Por confirmar', confirmada: 'Confirmada', cancelada: 'Cancelada' };
+    let citas = [];
 
-    // Próximos días laborables (lunes a sábado)
-    function proximosDias() {
-      const dias = [];
-      const d = new Date();
-      d.setHours(12, 0, 0, 0);
-      while (dias.length < DIAS_VISTOS) {
-        if (d.getDay() !== 0) dias.push(claveDia(d));
-        d.setDate(d.getDate() + 1);
+    function avisar(texto, esError) {
+      const caja = document.getElementById('mensaje');
+      caja.textContent = texto;
+      caja.className = 'mensaje' + (esError ? ' error' : '') + (texto ? '' : ' oculto');
+    }
+
+    // Próximas primero; las que ya han pasado, al final como «Pasadas»
+    function pintar() {
+      const caja = document.getElementById('lista');
+      if (!citas.length) {
+        caja.innerHTML = '<p class="sim-vacio">Todavía no has pedido ninguna cita. <a href="/profesionales.html">Busca una profesional</a>.</p>';
+        return;
       }
-      return dias;
+      const hoy = claveDia(new Date());
+      const tarjeta = (c, pasada) => `
+        <article class="ag-cita ${c.estado}">
+          <span class="ag-hora">${c.hora}<small>${duracion(c.minutos)}</small></span>
+          <span class="ag-datos">
+            <strong>${esc(c.servicio)}</strong>
+            <span>con <a href="/perfil.html?id=${c.persona_id}">${esc(c.persona)}</a></span>
+          </span>
+          <span class="ag-precio">${euros(Number(c.precio))}</span>
+          <span class="ag-estado ${c.estado}">${ESTADOS[c.estado]}</span>
+          <span class="ag-acciones">
+            ${!pasada && c.estado !== 'cancelada' ? `<button type="button" class="chip peligro" data-cancelar="${c.id}">Cancelar</button>` : ''}
+          </span>
+        </article>`;
+      const proximas = citas.filter(c => c.dia >= hoy);
+      const pasadas = citas.filter(c => c.dia < hoy).reverse();
+      const dias = [...new Set(proximas.map(c => c.dia))];
+      caja.innerHTML = dias.map(dia => `
+        <section class="ag-dia">
+          <h2 class="ag-dia-titulo">${dia === hoy ? 'Hoy · ' : ''}<span>${textoDia(dia)}</span></h2>
+          ${proximas.filter(c => c.dia === dia).map(c => tarjeta(c, false)).join('')}
+        </section>`).join('') +
+        (pasadas.length ? `<section class="ag-dia"><h2 class="ag-dia-titulo"><span>Pasadas</span></h2>
+          ${pasadas.map(c => tarjeta(c, true)).join('')}</section>` : '');
     }
 
-    // Horas «ocupadas» de ejemplo: siempre las mismas para cada profesional y día (no al azar en cada recarga),
-    // más las citas que la clienta ya ha reservado en el simulador, y las horas que ya han pasado hoy.
-    function horaOcupada(profesional, dia, hora) {
-      const texto = profesional + dia + hora;
-      let suma = 0;
-      for (const letra of texto) suma = (suma * 31 + letra.charCodeAt(0)) % 997;
-      if (suma % 3 === 0) return true;
-      if (citas.some(c => c.profesional === profesional && c.dia === dia && c.hora === hora)) return true;
-      const canceladas = leerSim(CLAVE_CANCELADAS, []);
-      if (citasDeEjemplo().some(c => !canceladas.includes(c.id) && c.profesional === profesional && c.dia === dia && c.hora === hora)) return true;
-      const ahora = new Date();
-      return dia === claveDia(ahora) && hora <= ahora.toTimeString().slice(0, 5);
-    }
-
-    // ---------- Pasos ----------
-    function pintarProfesionales() {
-      document.getElementById('profesionales').innerHTML = PROFESIONALES.map(p => `
-        <button type="button" class="sim-opcion ${eleccion.profesional === p.id ? 'elegida' : ''}" data-id="${p.id}">
-          <span class="al-avatar">${inicialesSim(p.nombre)}</span>
-          <span><b>${esc(p.nombre)}</b><small>${p.especialidad} · ${p.servicios.length} servicios</small></span>
-        </button>`).join('');
-      document.querySelectorAll('#profesionales button').forEach(b => b.onclick = () => {
-        eleccion.profesional = Number(b.dataset.id);
-        eleccion.servicio = eleccion.hora = null; // al cambiar de profesional, se vuelve a elegir lo demás
-        mensaje = '';
-        pintarTodo();
-      });
-    }
-
-    function pintarServicios() {
-      const caja = document.getElementById('servicios');
-      const p = PROFESIONALES.find(x => x.id === eleccion.profesional);
-      if (!p) { caja.innerHTML = '<p class="sim-vacio">Primero elige una profesional.</p>'; return; }
-      caja.innerHTML = p.servicios.map(s => `
-        <button type="button" class="sim-opcion sim-servicio ${eleccion.servicio === s.id ? 'elegida' : ''}" data-id="${s.id}">
-          <span><b>${esc(s.nombre)}</b><small>${duracion(s.minutos)}</small></span>
-          <span class="catalogo-precio">${euros(s.precio)}</span>
-        </button>`).join('');
-      caja.querySelectorAll('button').forEach(b => b.onclick = () => { eleccion.servicio = Number(b.dataset.id); mensaje = ''; pintarTodo(); });
-    }
-
-    function pintarDias() {
-      const dias = proximosDias();
-      if (!eleccion.dia || !dias.includes(eleccion.dia)) eleccion.dia = dias[0];
-      document.getElementById('dias').innerHTML = dias.map(iso => {
-        const d = new Date(iso + 'T12:00:00');
-        return `<button type="button" class="sim-dia ${eleccion.dia === iso ? 'elegida' : ''}" data-dia="${iso}">
-          <small>${d.toLocaleDateString('es-ES', { weekday: 'short' })}</small><b>${d.getDate()}</b>
-          <small>${d.toLocaleDateString('es-ES', { month: 'short' })}</small></button>`;
-      }).join('');
-      document.querySelectorAll('.sim-dia').forEach(b => b.onclick = () => { eleccion.dia = b.dataset.dia; eleccion.hora = null; mensaje = ''; pintarTodo(); });
-    }
-
-    function pintarHoras() {
-      const caja = document.getElementById('horas');
-      if (!eleccion.profesional) { caja.innerHTML = '<p class="sim-vacio">Elige una profesional para ver sus horas libres.</p>'; return; }
-      caja.innerHTML = HORAS.map(h => {
-        const ocupada = horaOcupada(eleccion.profesional, eleccion.dia, h);
-        return `<button type="button" class="sim-hora ${eleccion.hora === h ? 'elegida' : ''}" data-hora="${h}" ${ocupada ? 'disabled title="Ocupada"' : ''}>${h}</button>`;
-      }).join('') + '<p class="sim-nota">Las horas tachadas están ocupadas.</p>';
-      caja.querySelectorAll('.sim-hora:not([disabled])').forEach(b => b.onclick = () => { eleccion.hora = b.dataset.hora; mensaje = ''; pintarTodo(); });
-    }
-
-    // ---------- Resumen y confirmar ----------
-    function pintarResumen() {
-      const p = PROFESIONALES.find(x => x.id === eleccion.profesional);
-      const s = p && p.servicios.find(x => x.id === eleccion.servicio);
-      const lista = completa => completa ? '' : 'disabled';
-      document.getElementById('resumen').innerHTML = `
-        <h2 class="sim-carrito-titulo">Tu cita</h2>
-        ${mensaje ? `<p class="sim-ok">${mensaje}</p>` : ''}
-        <dl class="sim-datos">
-          <div><dt>Profesional</dt><dd>${p ? esc(p.nombre) : '—'}</dd></div>
-          <div><dt>Servicio</dt><dd>${s ? esc(s.nombre) + ` <small>(${duracion(s.minutos)})</small>` : '—'}</dd></div>
-          <div><dt>Día</dt><dd>${eleccion.dia ? textoDia(eleccion.dia) : '—'}</dd></div>
-          <div><dt>Hora</dt><dd>${eleccion.hora || '—'}</dd></div>
-        </dl>
-        <p class="sim-total"><span>Precio</span><b>${s ? euros(s.precio) : '—'}</b></p>
-        <button type="button" class="boton sim-pagar" id="confirmar" ${lista(p && s && eleccion.hora)}>Confirmar cita (simulada)</button>
-        <p class="sim-nota">Se paga en el salón. Tras la cita, a la clienta le llegaría el enlace para reseñar a la profesional.</p>`;
-      const boton = document.getElementById('confirmar');
-      boton.onclick = () => {
-        citas.push({ id: Date.now(), profesional: p.id, nombreProfesional: p.nombre, servicio: s.nombre,
-          minutos: s.minutos, precio: s.precio, dia: eleccion.dia, hora: eleccion.hora });
-        guardarCitas(citas);
-        mensaje = `✓ Cita confirmada (simulada) con ${esc(p.nombre)} el ${textoDia(eleccion.dia)} a las ${eleccion.hora}.`;
-        eleccion.hora = null;
-        pintarTodo();
-      };
-    }
-
-    function pintarMisCitas() {
-      const ordenadas = [...citas].sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
-      document.getElementById('mis-citas').innerHTML = `
-        <h2 class="sim-carrito-titulo">Mis citas <span class="catalogo-cuenta">${citas.length}</span></h2>
-        ${ordenadas.length ? `<ul class="sim-lineas">${ordenadas.map(c => `
-          <li>
-            <span class="sim-linea-nombre">${esc(c.servicio)} · ${esc(c.nombreProfesional)}
-              <small>${textoDia(c.dia)} · ${c.hora} · ${euros(c.precio)}</small></span>
-            <button type="button" class="sim-enlace peligro" data-id="${c.id}">Cancelar</button>
-          </li>`).join('')}</ul>`
-        : '<p class="sim-vacio">Todavía no tienes citas.</p>'}`;
-      document.querySelectorAll('#mis-citas button').forEach(b => b.onclick = () => {
-        citas = citas.filter(c => c.id !== Number(b.dataset.id));
-        guardarCitas(citas);
-        mensaje = 'Cita cancelada.';
-        pintarTodo();
-      });
-    }
-
-    function pintarTodo() { pintarProfesionales(); pintarServicios(); pintarDias(); pintarHoras(); pintarResumen(); pintarMisCitas(); }
-
-    document.getElementById('reiniciar').onclick = () => {
-      borrarSim(CLAVE_CITAS);
-      citas = [];
-      Object.assign(eleccion, { profesional: null, servicio: null, dia: null, hora: null });
-      mensaje = 'Simulador reiniciado.';
-      pintarTodo();
+    document.getElementById('lista').onclick = async (e) => {
+      const b = e.target.closest('[data-cancelar]');
+      if (!b) return;
+      // Cancelar pide pulsar dos veces (como Borrar en el resto de la app)
+      if (!b.dataset.seguro) {
+        b.dataset.seguro = '1'; b.textContent = '¿Seguro?';
+        setTimeout(() => { if (b.isConnected) { delete b.dataset.seguro; b.textContent = 'Cancelar'; } }, 4000);
+        return;
+      }
+      try {
+        const nueva = await api(`/api/citas/${b.dataset.cancelar}/estado`, { method: 'PUT', body: { estado: 'cancelada' } });
+        citas = citas.map(c => c.id === nueva.id ? { ...c, estado: nueva.estado } : c);
+        avisar('Cita cancelada. La hora vuelve a quedar libre para otras clientas.');
+      } catch (err) { avisar(err.message, true); }
+      pintar();
     };
 
     (async () => {
       const usuaria = await pintarCabecera();
-      // Las citas son solo entre la clienta y la profesional (01/12): aquí reserva la clienta.
-      // La profesional las ve en «Mi agenda»; nadie más (tampoco la administradora).
+      // Las citas son solo entre la clienta y la profesional (01/12): la profesional las ve en «Mi agenda»
       if (!usuaria || usuaria.perfil !== 'clienta') {
         document.querySelector('main').innerHTML = '<p class="mensaje">Esta página es solo para las clientas. Las profesionales ven sus citas en «Mi agenda».</p>';
         return;
       }
-      pintarTodo();
+      try { citas = await api('/api/citas/mias'); } catch (err) { avisar(err.message, true); }
+      pintar();
     })();
   </script>
 </body>

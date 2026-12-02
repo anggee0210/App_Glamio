@@ -15,10 +15,12 @@
 
   <script src="/js/api.js"></script>
   <script src="/js/negocio-form.js"></script>
+  <script src="/simuladores/datos-simulador.js"></script> <!-- euros, horas y «Mis citas» del simulador -->
+  <script src="/js/cita-perfil.js"></script>
   <script>
     const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const mesYAnio = (f) => { const d = new Date(f); return `${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
-    const euros = (n) => Number(n).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+    // euros() viene de /simuladores/datos-simulador.js
 
     // Cabecera: foto de perfil (o círculo con la inicial) · nombre · insignia · desde cuándo está en GLAMIO
     function cabecera(p, esMiPerfil) {
@@ -77,7 +79,7 @@
 
     // Servicios que ella decidió enseñar: nombre, duración y precio (sin el desglose de costes).
     // En la profesional es su «carta de servicios» (25/11): lo que una clienta puede pedirle.
-    function servicios(lista, perfil) {
+    function servicios(lista, perfil, cita) {
       if (!lista.length) return ''; // si no ha marcado ninguno, el apartado no sale
       return `<section class="perfil-bloque b-servicios">
         <h2>${perfil === 'profesional' ? 'Carta de servicios' : '💅 Servicios'}</h2>
@@ -88,7 +90,22 @@
             <span class="perfil-precio">${euros(s.precio_sugerido)}</span>
           </div>`).join('')}</div>
         <p class="ayuda">Precios orientativos calculados con la calculadora de GLAMIO.</p>
+        ${cita || ''}
       </section>`;
+    }
+
+    // Simulador de citas (02/12): botón «Pedir cita» debajo de la carta de servicios.
+    // Solo si es una profesional visible (curso de pago + negocio) y tiene servicios en su carta.
+    //   clienta → reserva · la propia profesional → vista previa · sin sesión → entrar como clienta
+    //   alumna, otras profesionales y la administradora no lo ven (las citas son clienta ↔ profesional)
+    function botonCita(p, usuaria, esMiPerfil) {
+      if (p.perfil !== 'profesional' || !p.curso_de_pago || !p.negocio || !p.servicios.length) return '';
+      if (esMiPerfil) return `<div class="perfil-cita"><button type="button" class="boton secundario" id="pedir-cita">Ver cómo te reservan cita</button>
+        <p class="ayuda">Simulador: así pedirán cita tus clientas desde tu perfil.</p></div>`;
+      if (usuaria && usuaria.perfil === 'clienta') return `<div class="perfil-cita"><button type="button" class="boton" id="pedir-cita">Pedir cita</button>
+        <p class="ayuda">Simulador (fase 2): eliges servicio, día y hora.</p></div>`;
+      if (!usuaria) return `<div class="perfil-cita"><a class="boton" href="/login.html">Entra como clienta para pedir cita</a></div>`;
+      return '';
     }
 
     // 📷 Trabajos (el servidor ya aplica la regla del permiso según quién mira)
@@ -149,13 +166,15 @@
         // En el móvil es una sola columna y el CSS pone cada apartado en su orden (clases b-…).
         const esPro = p.perfil === 'profesional';
         const izquierda = esPro ? negocio(p, esMiPerfil) + cursos(p.cursos) : cursos(p.cursos);
-        const derecha = servicios(p.servicios, p.perfil) + trabajos(p.trabajos);
+        const derecha = servicios(p.servicios, p.perfil, botonCita(p, usuaria, esMiPerfil)) + trabajos(p.trabajos);
         caja.innerHTML = cabecera(p, esMiPerfil) + `
           <div class="perfil-cuerpo${esPro ? ' es-profesional' : ''}">
             <div class="perfil-col perfil-col-izq">${izquierda}</div>
             <div class="perfil-col perfil-col-der">${derecha}</div>
           </div>`;
         if (esMiPerfil) activarFoto();
+        const pedir = document.getElementById('pedir-cita');
+        if (pedir) pedir.onclick = () => abrirCitaPerfil(p, esMiPerfil);
       } catch (err) {
         // 404 = no existe o no tiene perfil público (el servidor da el mismo mensaje)
         caja.innerHTML = `<h1>Perfil</h1><p class="mensaje">${esc(err.message)}. <a href="/muro.html">Volver al muro</a></p>`;

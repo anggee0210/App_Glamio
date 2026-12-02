@@ -54,8 +54,9 @@ La cuenta de la administradora no se puede crear desde la web: se crea con `db/c
   - **Directorio de Profesionales** (`profesionales.html`): público, por ciudad o zona y especialidad, con su precio «desde». Nunca datos personales. En el PC, buscador a la derecha y tarjetas horizontales (dos por fila).
   - **Regla (02/12): primero se forma en GLAMIO.** Puede rellenar «Mi negocio» cuando quiera, pero **solo sale en el directorio y enseña su negocio cuando ha terminado al menos un curso de pago** (los gratuitos no cuentan; se mira lo que pagó, `inscripciones.importe > 0`). Mientras tanto, Mi negocio le dice «Todavía no sales en el directorio» y por qué.
   - Su **perfil público** enseña primero su negocio y su **carta de servicios** (los precios de su calculadora).
-  - **📅 Mi agenda** (`simuladores/mi-agenda.html`, vista previa de la fase 2): citas de ejemplo con sus servicios reales; confirmar, cancelar y recuperar.
-  - **Las citas son solo de la clienta y la profesional** (01/12): la clienta reserva en **Citas** y la profesional las gestiona en **Mi agenda**. La administradora no las ve (no está en el Panel), para no enseñar datos de clientas que no necesita.
+  - **📅 Mi agenda** (`simuladores/mi-agenda.html`, simulador de la fase 2): las citas que le piden las clientas; confirmar, cancelar y recuperar. Las nuevas le salen también en **🔔 Notificaciones**.
+  - **Simulador de citas** (02/12): la clienta pide la cita desde el **perfil de la profesional** («Pedir cita»: servicio de su carta, día y hora) y la ve en su perfil → **📅 Mis citas**. La cita se guarda en la tabla `citas` (`routes/citas.js`) para que le llegue a esa profesional; no hay pago (se paga en el salón) ni correos. Una hora no se puede coger dos veces.
+  - **Las citas son solo de la clienta y la profesional** (01/12): la administradora no las ve (no está en el Panel), para no enseñar datos de clientas que no necesita.
   - En el Panel, **Profesionales** (`alumnas.html?perfil=profesional`): su ficha, su negocio, sus cursos y sus dudas.
 - **👩‍🎓 Ficha personal de la alumna (y de la profesional)**
   - Nombre completo, lugar de nacimiento (país y ciudad), **documento de identidad según el país** (España → DNI, Colombia → Cédula de ciudadanía, México → CURP… y «Otro país» → Pasaporte; si nació fuera de España puede dar su **NIE**), fecha de nacimiento, dirección y teléfono.
@@ -118,6 +119,7 @@ glamio/
 │   ├── migracion-mas-paises.sql   # 31 países más para la ficha (48 en total; no borra nada)
 │   ├── migracion-calculadora.sql  # Calculadora: precio del producto y servicios que salen (no borra nada)
 │   ├── migracion-ficha-profesional.sql # Profesional: ficha personal + tabla fichas_profesionales (no borra nada)
+│   ├── migracion-citas.sql # Simulador de citas: tabla citas (no borra nada)
 │   ├── seed.sql           # Categorías, academia y cursos de ejemplo
 │   ├── datos-demo.js      # Cuentas demo con datos para la presentación (npm run db:demo)
 │   ├── copia-seguridad.js # Copia de la BD, uploads y privado (npm run copia)
@@ -220,6 +222,7 @@ Necesitas **Node.js** y **PostgreSQL** (con el servicio arrancado).
    > - más países para la ficha (después de la anterior): `psql -U postgres -d glamio -f db/migracion-mas-paises.sql`
    > - calculadora por producto (precio del producto y servicios que salen): `psql -U postgres -d glamio -f db/migracion-calculadora.sql`
    > - ficha y «Mi negocio» de la profesional: `psql -U postgres -d glamio -f db/migracion-ficha-profesional.sql`
+   > - simulador de citas: `psql -U postgres -d glamio -f db/migracion-citas.sql`
    >
    > Si falta alguna, la parte que la usa (certificado, portadas, login, ficha o calculadora) dará error. Se pueden ejecutar más de una vez sin problema.
    >
@@ -285,7 +288,7 @@ Guarda en **`Documentos\GLAMIO-copias\glamio-AAAA-MM-DD_HH-MM\`** la base de dat
 npm test              # con correos reales (si el .env tiene Gmail)
 npm run test:simulado # sin enviar correos, más rápido
 ```
-Usan una base de datos aparte (`glamio_test`): **no tocan tus datos**. Ahora mismo pasan **130 pruebas** (login, bloqueo, recuperación, Mi cuenta, permisos, comunidad, reseñas, calculadora, ficha de la alumna, profesionales y guías).
+Usan una base de datos aparte (`glamio_test`): **no tocan tus datos**. Ahora mismo pasan **136 pruebas** (login, bloqueo, recuperación, Mi cuenta, permisos, comunidad, reseñas, calculadora, ficha de la alumna, profesionales, citas y guías).
 
 ## Hooks (protecciones automáticas)
 
@@ -327,7 +330,8 @@ El hook de Git se activa una vez por ordenador, desde la carpeta del repositorio
 | El perfil público nunca enseña el email; los trabajos, con la regla del muro; los servicios, solo si ella los marca | `routes/perfil.js` + `PUT /api/servicios/:id/publico` (solo la dueña) |
 | La profesional solo sale en el directorio y enseña su negocio si ha terminado al menos un curso **de pago** | `SQL_CURSO_DE_PAGO` / `tieneCursoDePago()` en `routes/profesionales.js` (directorio, `/mio/estado`) y `routes/perfil.js` |
 | Foto de perfil: solo alumna y profesional, solo imágenes de hasta 5 MB | `PUT /api/perfil/mi-foto` con `requierePerfil` + `rechazar()` |
-| Las citas solo las ven la clienta (Citas) y la profesional (Mi agenda) | Comprobación de perfil en `simuladores/citas.html` y `mi-agenda.html` |
+| Las citas solo las ven la clienta (Mis citas) y la profesional (Mi agenda) | `requierePerfil` en `routes/citas.js`: cada una ve solo las suyas; solo la clienta pide cita y solo a una profesional visible |
+| Una profesional no tiene dos citas a la misma hora | Índice único `una_cita_por_hora` (las canceladas liberan la hora) |
 | Solo se reporta lo que una misma puede ver | `puedeReportar()` en `routes/reportes.js` |
 | Las guías solo las descarga quien las compró | `privado/guias` (no pública) + comprobación de compra en `routes/guias.js` |
 | Borrar un curso con inscritas pide una segunda confirmación | `DELETE /api/cursos/:id` responde 409 hasta `?confirmar=si` |

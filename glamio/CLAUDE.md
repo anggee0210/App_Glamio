@@ -21,7 +21,7 @@ Para la entrega de clase, **Uñas** es la categoría principal (2-3 cursos compl
 
 No añadas frameworks, ORMs ni servicios externos que no estén en esta lista salvo que se pida.
 
-**Pruebas:** `npm run test:simulado` (130 pruebas en la BD `glamio_test`, con correos simulados). `npm test` envía correos de verdad. Copia de seguridad: `npm run copia`.
+**Pruebas:** `npm run test:simulado` (136 pruebas en la BD `glamio_test`, con correos simulados). `npm test` envía correos de verdad. Copia de seguridad: `npm run copia`.
 
 **Hooks:** `.claude/hooks/proteger-bd.js` bloquea ejecutar `schema.sql` en la BD real; `../.githooks/pre-commit` pasa las pruebas antes de cada commit. **Agentes:** `.claude/agents/` (desarrollador con Opus 5.5, revisor con Fable 5.2).
 
@@ -53,7 +53,7 @@ El esquema completo de la base de datos está en `db/schema.sql`. **Nunca** ejec
 - **Panel de la administradora:** estadísticas, cursos, lecciones, materiales, guías, certificado, reportes, alumnas (ficha personal con el documento de su país) y cuentas bloqueadas.
 - **Mi Estilo** (fase 2, hecho): catálogo tipo swipe con fotos del muro (con permiso de la autora) y favoritos de la clienta.
 - **Perfil público** (fase 2, hecho): alumnas y profesionales, con foto de perfil, sus trabajos y los servicios que marquen.
-- **Citas** (simulador): solo entre clienta (Citas) y profesional (Mi agenda); la administradora no las ve.
+- **Citas** (simulador, sin pago): la clienta la pide desde el perfil de la profesional y la ve en «Mis citas»; la profesional la recibe en Notificaciones y «Mi agenda». Se guardan en la tabla `citas` (`routes/citas.js`). La administradora no las ve.
 - **Tienda/Stock** (fase 3): inventario descontado por servicios, avisos de stock bajo, carrito.
 
 ## Fases

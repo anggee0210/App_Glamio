@@ -123,7 +123,7 @@ function seccionActual() {
   if (p.endsWith('/mi-negocio.html') || p.endsWith('/simuladores/mi-agenda.html')) return 'perfil';           // menú del perfil: nada resaltado arriba
   if (p.endsWith('/mi-estilo.html')) return 'miestilo';
   if (p.endsWith('/simuladores/tienda.html')) return 'tienda';
-  if (p.endsWith('/simuladores/citas.html')) return 'citas';
+  if (p.endsWith('/simuladores/citas.html')) return 'perfil'; // «Mis citas» está en el menú del perfil (02/12)
   if (p.endsWith('/perfil.html')) return 'perfil'; // ninguna opción del menú se resalta
   return 'inicio';
 }
@@ -140,7 +140,9 @@ function htmlDerecha(usuaria) {
   const certificados = ['alumna', 'profesional'].includes(usuaria.perfil)
     ? `<a href="/perfil.html?id=${usuaria.id}">👤 Mi perfil público</a><a href="/certificados.html">🎓 Mis certificados</a>` : '';
   // Profesional (25/11): su «Mi negocio», lo que ven las clientas en el directorio y en su perfil
-  const negocio = usuaria.perfil === 'profesional' ? '<a href="/mi-negocio.html">💼 Mi negocio</a><a href="/simuladores/mi-agenda.html">📅 Mi agenda</a>' : '';
+  const negocio = usuaria.perfil === 'profesional' ? '<a href="/mi-negocio.html">💼 Mi negocio</a><a href="/simuladores/mi-agenda.html">📅 Mi agenda</a>'
+    // Clienta (02/12): las citas se piden desde el perfil de cada profesional; aquí las ve todas
+    : usuaria.perfil === 'clienta' ? '<a href="/simuladores/citas.html">📅 Mis citas</a>' : '';
   return `<span class="menu-derecha">
     <span class="perfil" id="perfil">
       <button type="button" class="boton-perfil" aria-haspopup="true" aria-expanded="false">
@@ -169,7 +171,7 @@ function activarPerfil() {
 function pintarPie(usuaria) {
   if (document.querySelector('.pie') || !document.querySelector('.cabecera')) return;
   const esClienta = usuaria && usuaria.perfil === 'clienta';
-  const enlaces = esClienta ? '<a href="/muro.html">Muro</a><a href="/mi-estilo.html">Mi Estilo</a><a href="/profesionales.html">Profesionales</a><a href="/simuladores/citas.html">Citas</a><a href="/simuladores/tienda.html">Tienda</a>'
+  const enlaces = esClienta ? '<a href="/muro.html">Muro</a><a href="/mi-estilo.html">Mi Estilo</a><a href="/profesionales.html">Profesionales</a><a href="/simuladores/tienda.html">Tienda</a>'
     : `<a href="/index.html">Inicio</a><a href="/cursos.html">Cursos</a><a href="/muro.html">${usuaria ? 'Comunidad' : 'Muro'}</a>` +
       '<a href="/profesionales.html">Profesionales</a>' +
       (usuaria ? '<a href="/calculadora.html">Calculadora</a>' : '<a href="/login.html">Entrar</a>') +
@@ -302,8 +304,9 @@ async function pintarCabecera() {
     menu.innerHTML = opcion('comunidad', '/muro.html', 'Muro') +
       opcion('miestilo', '/mi-estilo.html', '💜 Mi Estilo') +
       opcion('profesionales', '/profesionales.html', 'Profesionales') + // directorio (25/11)
-      // Simuladores (vista previa): Citas solo para la clienta; Tienda para todos
-      opcion('citas', '/simuladores/citas.html', 'Citas') + opcion('tienda', '/simuladores/tienda.html', 'Tienda') + htmlDerecha(usuaria);
+      // Simulador de la Tienda. Las citas ya no van en el menú (02/12): se piden desde el perfil
+      // de cada profesional (Profesionales → su perfil → Pedir cita) y se ven en el perfil → «Mis citas».
+      opcion('tienda', '/simuladores/tienda.html', 'Tienda') + htmlDerecha(usuaria);
     activarSalir();
     activarPerfil();
     return usuaria;
@@ -345,16 +348,26 @@ async function pintarCabecera() {
 
 // 🔔 Avisos de cada perfil. La directora: dudas sin responder + reportes pendientes
 // + reseñas de 1 a 3 ⭐ sin responder. Alumna y profesional: respuestas nuevas a sus dudas.
-// Devuelve { dudas, reportes, resenas, respuestas }.
+// Profesional (02/12): además, las citas que le han pedido y aún no ha confirmado ni cancelado.
+// Devuelve { dudas, reportes, resenas, respuestas, citas }.
 let usuariaCampana = null;
 async function cargarAvisos(usuaria) {
   if (usuaria.perfil === 'administradora') {
     // Las tres peticiones a la vez (Promise.all): tarda lo que la más lenta, no la suma
     const [dudas, reportes, resenas] = await Promise.all([
       api('/api/dudas/sin-responder'), api('/api/reportes'), api('/api/resenas/sin-responder')]);
-    return { dudas, reportes, resenas, respuestas: [] };
+    return { dudas, reportes, resenas, respuestas: [], citas: [] };
   }
-  return { dudas: [], reportes: [], resenas: [], respuestas: await api('/api/dudas/mis-avisos') };
+  const [respuestas, citas] = await Promise.all([api('/api/dudas/mis-avisos'),
+    usuaria.perfil === 'profesional' ? citasPorConfirmar() : []]);
+  return { dudas: [], reportes: [], resenas: [], respuestas, citas };
+}
+
+// Citas de la profesional «por confirmar» y que todavía no han pasado (se van al confirmarlas o cancelarlas)
+async function citasPorConfirmar() {
+  const d = new Date();
+  const hoy = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return (await api('/api/citas/mias')).filter(c => c.estado === 'pendiente' && c.dia >= hoy);
 }
 
 // Número rojo de un enlace del menú (se oculta si es 0)
@@ -370,9 +383,9 @@ async function actualizarCampana() {
   const contadores = document.querySelectorAll('.contador-avisos');
   if (!contadores.length || !usuariaCampana) return;
   try {
-    const { dudas, reportes, resenas, respuestas } = await cargarAvisos(usuariaCampana);
+    const { dudas, reportes, resenas, respuestas, citas } = await cargarAvisos(usuariaCampana);
     // Los reportes van en su propio contador ("⚑ Reportes"), así no se cuentan dos veces
-    const n = dudas.length + resenas.length + respuestas.length;
+    const n = dudas.length + resenas.length + respuestas.length + citas.length;
     contadores.forEach(c => ponerNumero(c, n));
     ponerNumero(document.querySelector('#enlace-reportes .contador'), reportes.length);
     // Cuentas bloqueadas (solo la administradora tiene ese enlace en el menú lateral)
@@ -384,6 +397,7 @@ async function actualizarCampana() {
     const partes = [];
     if (dudas.length) partes.push(`${dudas.length} ${dudas.length === 1 ? 'duda' : 'dudas'} sin responder`);
     if (resenas.length) partes.push(`${resenas.length} ${resenas.length === 1 ? 'reseña' : 'reseñas'} de 1-3 ⭐ sin responder`);
+    if (citas.length) partes.push(`${citas.length} ${citas.length === 1 ? 'cita' : 'citas'} por confirmar`);
     if (respuestas.length) partes.push(`${respuestas.length} ${respuestas.length === 1 ? 'respuesta nueva' : 'respuestas nuevas'} a tus dudas`);
     const campana = document.getElementById('campana');
     if (campana) campana.title = partes.join(' · ') || 'No hay avisos nuevos';
