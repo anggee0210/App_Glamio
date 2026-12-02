@@ -93,7 +93,7 @@ La cuenta de la administradora no se puede crear desde la web: se crea con `db/c
 - **Base de datos:** PostgreSQL con `pg` (consultas parametrizadas `$1, $2`)
 - **Login:** sesiones propias en PostgreSQL (cookie `httpOnly`) + contraseñas con **Argon2id** + verificación de email con correos reales (`nodemailer`). Detalle en `docs/LOGIN-SEGURO.md`
 - **Archivos:** `multer` (imágenes, vídeos cortos y PDF de las guías; los vídeos largos, por YouTube)
-- Todo funciona **en local**: sin servicios externos (las tipografías se cargan de Google Fonts y, sin internet, se usan las del sistema).
+- Todo funciona **en local**: sin servicios externos (las tipografías están guardadas en `public/fonts/`; solo salen a internet el correo real y los vídeos de YouTube, ver «Usar GLAMIO sin internet»).
 
 ---
 
@@ -235,6 +235,19 @@ Necesitas **Node.js** y **PostgreSQL** (con el servicio arrancado).
    Abrir **http://localhost:3000**
 
 ---
+
+## Usar GLAMIO sin internet
+
+GLAMIO funciona entero en el ordenador (Node.js + PostgreSQL). Para presentar donde no hay red:
+
+```bash
+npm run offline   # igual que npm start, pero los correos NO salen a internet
+```
+
+- **Correos:** con `npm run offline` se muestran en la ventana del servidor (con su enlace, por ejemplo el de confirmar la cuenta) y se guardan en `correos/bandeja.jsonl`. No cambia el `.env`: `npm start` sigue enviándolos de verdad.
+- **Letras:** Playfair Display y Nunito Sans están guardadas en `public/fonts/` (`public/css/fuentes.css`), así que se ven igual sin conexión.
+- **Vídeos:** los de **YouTube no se ven sin internet**. Para una lección que se vaya a enseñar sin red, sube el vídeo propio desde el Panel (máx. 50 MB, se guarda en `uploads/videos/`).
+- Las cuentas de prueba ya tienen el email confirmado, así que se puede entrar sin recibir ningún correo.
 
 ## Cuentas de prueba
 

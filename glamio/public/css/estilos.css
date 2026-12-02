@@ -1,8 +1,9 @@
 /* GLAMIO – estilos base (diseño móvil primero)
    Rediseño del 16/11 con los diseños de la autora: morado y lila, títulos con remates (serif). */
 
-/* Tipografías de Google Fonts. Si no hay internet, se usan Georgia y la letra del sistema. */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap');
+/* Tipografías (Playfair Display y Nunito Sans) guardadas DENTRO de la app, en public/fonts/ (02/12):
+   antes se pedían a Google Fonts y sin internet se veía otra letra. Ahora funcionan sin conexión. */
+@import url('/css/fuentes.css');
 
 :root {
   /* Colores del rediseño */
